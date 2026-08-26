@@ -1,0 +1,11 @@
+const router = require('express').Router();
+const controller = require('../controllers/photoController');
+const { authenticate, requireAdmin } = require('../middleware/auth');
+const upload = require('../middleware/upload');
+router.use(authenticate);
+router.get('/', controller.listPhotos);
+router.get('/all', requireAdmin, controller.listAllPhotos);
+router.post('/', upload.single('image'), controller.createPhoto);
+router.put('/:photoId', upload.single('image'), controller.updatePhoto);
+router.delete('/:photoId', controller.deletePhoto);
+module.exports = router;

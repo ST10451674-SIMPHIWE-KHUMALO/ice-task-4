@@ -1,0 +1,11 @@
+const router = require('express').Router();
+const controller = require('../controllers/userController');
+const { authenticate, requireAdmin } = require('../middleware/auth');
+router.use(authenticate);
+router.get('/me', controller.getMe);
+router.put('/me', controller.updateMe);
+router.get('/', requireAdmin, controller.listUsers);
+router.delete('/:userId', requireAdmin, controller.deleteUser);
+router.put('/:userId/promote', requireAdmin, controller.promote);
+router.put('/:userId/demote', requireAdmin, controller.demote);
+module.exports = router;

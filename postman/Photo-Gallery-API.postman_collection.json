@@ -1,0 +1,98 @@
+{
+  "info": {
+    "_postman_id": "f4cba556-5390-4982-bbed-06760cc20cff",
+    "name": "Photo Gallery API",
+    "description": "Tests every required route. Select the Local environment, create the configured admin with the README command, and select an image file in the upload request before running the collection.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Authentication",
+      "item": [
+        {
+          "name": "POST Signup",
+          "event": [{ "listen": "prerequest", "script": { "exec": ["const stamp = Date.now();", "pm.environment.set('userEmail', `student${stamp}@example.com`);"] } }, { "listen": "test", "script": { "exec": ["pm.test('201 Created', () => pm.response.to.have.status(201));", "const json = pm.response.json();", "pm.test('Returns JWT and safe user', () => { pm.expect(json.token).to.be.a('string'); pm.expect(json.user.password).to.be.undefined; pm.expect(json.user.role).to.eql('user'); });", "pm.environment.set('userToken', json.token);", "pm.environment.set('newUserId', json.user._id);"] } }],
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"username\": \"Postman User\",\n  \"email\": \"{{userEmail}}\",\n  \"password\": \"{{userPassword}}\"\n}" }, "url": "{{baseUrl}}/api/auth/signup" }
+        },
+        {
+          "name": "POST Login User",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));", "const json = pm.response.json();", "pm.test('Returns JWT', () => pm.expect(json.token).to.be.a('string'));", "pm.environment.set('userToken', json.token);"] } }],
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{userEmail}}\",\n  \"password\": \"{{userPassword}}\"\n}" }, "url": "{{baseUrl}}/api/auth/login" }
+        },
+        {
+          "name": "POST Login Admin",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));", "const json = pm.response.json();", "pm.test('Admin role returned', () => pm.expect(json.user.role).to.eql('admin'));", "pm.environment.set('adminToken', json.token);"] } }],
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\"\n}" }, "url": "{{baseUrl}}/api/auth/login" }
+        }
+      ]
+    },
+    {
+      "name": "Users",
+      "item": [
+        {
+          "name": "GET My Profile",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));", "pm.test('Password omitted', () => pm.expect(pm.response.json().user.password).to.be.undefined);"] } }],
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{userToken}}" }], "url": "{{baseUrl}}/api/users/me" }
+        },
+        {
+          "name": "PUT My Profile",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));", "pm.test('Username updated', () => pm.expect(pm.response.json().user.username).to.eql('Updated Postman User'));"] } }],
+          "request": { "method": "PUT", "header": [{ "key": "Authorization", "value": "Bearer {{userToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"username\": \"Updated Postman User\"\n}" }, "url": "{{baseUrl}}/api/users/me" }
+        },
+        {
+          "name": "GET All Users (Admin)",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));", "pm.test('Returns array', () => pm.expect(pm.response.json().users).to.be.an('array'));"] } }],
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }], "url": "{{baseUrl}}/api/users" }
+        },
+        {
+          "name": "PUT Promote User (Admin)",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));", "pm.test('Role is admin', () => pm.expect(pm.response.json().user.role).to.eql('admin'));"] } }],
+          "request": { "method": "PUT", "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }], "url": "{{baseUrl}}/api/users/{{newUserId}}/promote" }
+        },
+        {
+          "name": "PUT Demote User (Admin)",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));", "pm.test('Role is user', () => pm.expect(pm.response.json().user.role).to.eql('user'));"] } }],
+          "request": { "method": "PUT", "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }], "url": "{{baseUrl}}/api/users/{{newUserId}}/demote" }
+        }
+      ]
+    },
+    {
+      "name": "Photos",
+      "item": [
+        {
+          "name": "POST Upload Photo",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('201 Created', () => pm.response.to.have.status(201));", "const json = pm.response.json();", "pm.test('Cloudinary URL returned', () => pm.expect(json.photo.imageUrl).to.match(/^https:\\/\\//));", "pm.environment.set('photoId', json.photo._id);"] } }],
+          "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{userToken}}" }], "body": { "mode": "formdata", "formdata": [{ "key": "title", "value": "Mountain View", "type": "text" }, { "key": "description", "value": "Uploaded by the Postman collection", "type": "text" }, { "key": "image", "type": "file", "src": [] }] }, "url": "{{baseUrl}}/api/photos" }
+        },
+        {
+          "name": "GET Gallery",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));", "pm.test('Photos include owner', () => { const photos = pm.response.json().photos; pm.expect(photos).to.be.an('array'); if (photos.length) pm.expect(photos[0].owner).to.be.an('object'); });"] } }],
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{userToken}}" }], "url": "{{baseUrl}}/api/photos" }
+        },
+        {
+          "name": "GET All Photos (Admin)",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));", "pm.test('Returns array', () => pm.expect(pm.response.json().photos).to.be.an('array'));"] } }],
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }], "url": "{{baseUrl}}/api/photos/all" }
+        },
+        {
+          "name": "PUT Update Photo",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));", "pm.test('Title updated', () => pm.expect(pm.response.json().photo.title).to.eql('Updated Mountain View'));"] } }],
+          "request": { "method": "PUT", "header": [{ "key": "Authorization", "value": "Bearer {{userToken}}" }], "body": { "mode": "formdata", "formdata": [{ "key": "title", "value": "Updated Mountain View", "type": "text" }, { "key": "description", "value": "Updated through Postman", "type": "text" }] }, "url": "{{baseUrl}}/api/photos/{{photoId}}" }
+        },
+        {
+          "name": "DELETE Photo",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('204 No Content', () => pm.response.to.have.status(204));"] } }],
+          "request": { "method": "DELETE", "header": [{ "key": "Authorization", "value": "Bearer {{userToken}}" }], "url": "{{baseUrl}}/api/photos/{{photoId}}" }
+        }
+      ]
+    },
+    {
+      "name": "Cleanup",
+      "item": [{
+        "name": "DELETE User (Admin)",
+        "event": [{ "listen": "test", "script": { "exec": ["pm.test('204 No Content', () => pm.response.to.have.status(204));"] } }],
+        "request": { "method": "DELETE", "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }], "url": "{{baseUrl}}/api/users/{{newUserId}}" }
+      }]
+    }
+  ]
+}
